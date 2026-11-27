@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L6 Hand Panel</title>
+<style>
+  :root {
+    --bg: #f3f4f1; --card: #ffffff; --fg: #1d2220; --dim: #66706b; --line: #dfe3df;
+    --accent: #1f7a5c; --accent-soft: rgba(31, 122, 92, 0.12); --warn: #b3541e; --bad: #b42335;
+    --track: #e4e8e5; --measured: #8aa59a;
+    --shadow: 0 1px 2px rgba(20, 30, 25, .06), 0 6px 20px rgba(20, 30, 25, .06);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121614; --card: #1a201d; --fg: #e5ebe7; --dim: #93a09a; --line: #2a322e;
+      --accent: #4cc39a; --accent-soft: rgba(76, 195, 154, 0.14); --warn: #e0894f; --bad: #ef6b7b;
+      --track: #28302c; --measured: #5f7d71; --shadow: 0 6px 20px rgba(0, 0, 0, .35);
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 22px 18px 32px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.ok { background: var(--accent); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--card); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; min-width: 0; }
+  .stack { display: grid; gap: 16px; align-content: start; }
+
+  .joint { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; gap: 4px 10px; align-items: center; margin-bottom: 12px; }
+  .joint label { font-size: 13px; }
+  .joint .val { font-family: var(--mono); font-size: 13px; text-align: right; }
+  .meas { grid-column: 2; height: 5px; border-radius: 3px; background: var(--track); position: relative; overflow: hidden; }
+  .meas i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--measured); }
+  .meas-val { grid-column: 3; font-family: var(--mono); font-size: 11px; color: var(--dim); text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .hint { color: var(--dim); font-size: 12px; margin: 2px 0 12px; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: transparent; color: var(--fg);
+           border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .knob { display: grid; grid-template-columns: 60px minmax(0, 1fr) 40px auto; gap: 10px; align-items: center; margin-top: 10px; }
+
+  .tactile { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .finger { text-align: center; min-width: 0; }
+  .finger canvas { width: 100%; max-width: 96px; aspect-ratio: 6 / 12; border-radius: 6px; background: var(--track); display: block; margin: 6px auto; }
+  .finger .name { font-size: 13px; display: flex; justify-content: center; gap: 6px; align-items: center; }
+  .finger .sub { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .finger input { accent-color: var(--accent); margin: 0; }
+  .scale { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); margin-top: 8px; }
+  .scale span.bar { flex: 1; height: 8px; border-radius: 4px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 500; }
+  td.num { font-family: var(--mono); text-align: right; }
+  .fault { color: var(--bad); }
+  .rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+  .rate b { display: block; font-family: var(--mono); font-size: 20px; font-weight: 600; }
+  .rate span { color: var(--dim); font-size: 12px; }
+  select { font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>L6 Hand Panel</h1>
+    <span class="badge"><span class="dot" id="dot"></span><span id="conn">connecting…</span></span>
+    <span class="badge" id="ident"></span>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card">
+        <h2>Joints</h2>
+        <p class="hint">Slider = target (sent as you drag). Grey bar = measured position. 255 = extended, 0 = flexed.</p>
+        <div id="joints"></div>
+        <div class="row">
+          <button class="primary" data-preset="open">Open</button>
+          <button data-preset="hold">Hold here</button>
+          <button data-preset="point">Point</button>
+          <button data-preset="fingers">Close fingers</button>
+        </div>
+        <div class="knob"><span>Speed</span><input type="range" id="speed" min="0" max="255" value="120"><span class="val" id="speedv">120</span><button id="speedb">Apply</button></div>
+        <div class="knob"><span>Torque</span><input type="range" id="torque" min="0" max="255" value="120"><span class="val" id="torquev">120</span><button id="torqueb">Apply</button></div>
+      </section>
+
+      <section class="card">
+        <h2>Rates</h2>
+        <div class="rates">
+          <div class="rate"><b id="r-cmd">–</b><span>commands / s</span></div>
+          <div class="rate"><b id="r-pos">–</b><span>position replies / s</span></div>
+          <div class="rate"><b id="r-tac">–</b><span>tactile / s per finger</span></div>
+          <div class="rate"><b id="r-lost">–</b><span>tactile reads lost</span></div>
+        </div>
+        <p class="hint" style="margin-top:12px">All three share one bus budget (~100 requests/s). Fewer fingertips → faster tactile and commands.</p>
+        <div class="row">
+          <span>Read position every</span>
+          <select id="posEvery">
+            <option value="0">never (use command replies)</option>
+            <option value="1" selected>round</option>
+            <option value="2">2 rounds</option>
+            <option value="5">5 rounds</option>
+          </select>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <h2>Fingertip tactile</h2>
+        <p class="hint">12 × 6 raw readings per fingertip (0–255, uncalibrated). Untick a finger to stop reading it.</p>
+        <div class="tactile" id="tactile"></div>
+        <div class="scale"><span>0</span><span class="bar" id="scalebar"></span><span>255</span></div>
+      </section>
+
+      <section class="card">
+        <h2>Joint status</h2>
+        <table>
+          <thead><tr><th>Joint</th><th style="text-align:right">Temp °C</th><th>Faults</th></tr></thead>
+          <tbody id="status"></tbody>
+        </table>
+        <div class="row" style="margin-top:12px">
+          <button id="clear">Clear faults</button>
+          <span class="hint" id="counters" style="margin:0"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NAMES = ["thumb flexion", "thumb abduction", "index flexion", "middle flexion", "ring flexion", "little flexion"];
+const FINGERS = ["thumb", "index", "middle", "ring", "little"];
+const PRESETS = {
+  open: [255, 255, 255, 255, 255, 255],
+  point: [255, 255, 255, 0, 0, 0],
+  fingers: [255, 255, 0, 0, 0, 0],   // thumb stays open so it cannot hit the fingers
+};
+let target = null, dragging = false, lastSend = 0, pending = null;
+
+function post(path, body) {
+  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+}
+
+// ---- joints
+const jointsEl = $("joints");
+NAMES.forEach((n, i) => {
+  jointsEl.insertAdjacentHTML("beforeend",
+    `<div class="joint"><label for="j${i}">${n}</label><input type="range" id="j${i}" min="0" max="255" value="255">` +
+    `<span class="val" id="jv${i}">–</span><div class="meas"><i id="jm${i}"></i></div><span class="meas-val" id="jmv${i}">–</span></div>`);
+});
+function sendTarget(q) {
+  target = q.slice();
+  q.forEach((v, i) => { $("j" + i).value = v; $("jv" + i).textContent = v; });
+  const now = performance.now();
+  if (now - lastSend > 30) { lastSend = now; post("/api/target", { q: target }); }
+  else { clearTimeout(pending); pending = setTimeout(() => post("/api/target", { q: target }), 35); }
+}
+NAMES.forEach((_, i) => {
+  const s = $("j" + i);
+  s.addEventListener("pointerdown", () => dragging = true);
+  s.addEventListener("pointerup", () => dragging = false);
+  s.addEventListener("input", () => {
+    const q = (target || PRESETS.open).slice(); q[i] = +s.value; sendTarget(q);
+  });
+});
+document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+  const p = b.dataset.preset;
+  if (p === "hold") { if (lastState && lastState.position) sendTarget(lastState.position); }
+  else sendTarget(PRESETS[p]);
+});
+for (const k of ["speed", "torque"]) {
+  $(k).oninput = () => $(k + "v").textContent = $(k).value;
+  $(k + "b").onclick = () => post("/api/" + k, { value: +$(k).value });
+}
+$("clear").onclick = () => post("/api/clear_faults");
+$("posEvery").onchange = () => post("/api/loop", { position_every: +$("posEvery").value });
+
+// ---- tactile
+const tacEl = $("tactile");
+FINGERS.forEach((f, i) => {
+  tacEl.insertAdjacentHTML("beforeend",
+    `<div class="finger"><div class="name"><input type="checkbox" id="tf${i}" checked><label for="tf${i}">${f}</label></div>` +
+    `<canvas id="tc${i}" width="60" height="120"></canvas><div class="sub" id="ts${i}">–</div></div>`);
+});
+FINGERS.forEach((_, i) => $("tf" + i).onchange = () => {
+  const fingers = FINGERS.map((_, k) => k).filter((k) => $("tf" + k).checked);
+  post("/api/loop", { fingers });
+});
+// Sequential colour scale: card colour -> accent -> deep ink.
+function cssColor(name) {
+  const c = document.createElement("canvas").getContext("2d");
+  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const h = c.fillStyle; // normalised to #rrggbb
+  return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+}
+let STOPS;
+function buildScale() {
+  STOPS = [cssColor("--track"), [253, 211, 120], [235, 120, 60], [176, 35, 80], [60, 15, 90]];
+  $("scalebar").style.background = `linear-gradient(90deg, ${STOPS.map((c) => `rgb(${c})`).join(",")})`;
+}
+function colour(v) {
+  const t = Math.min(1, Math.max(0, v / 255)) * (STOPS.length - 1);
+  const k = Math.min(STOPS.length - 2, Math.floor(t)), u = t - k;
+  return `rgb(${STOPS[k].map((c, j) => Math.round(c + (STOPS[k + 1][j] - c) * u))})`;
+}
+buildScale();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", buildScale);
+function drawFinger(i, frame) {
+  const c = $("tc" + i), g = c.getContext("2d"), w = c.width / 6, h = c.height / 12;
+  g.clearRect(0, 0, c.width, c.height);
+  for (let r = 0; r < 12; r++) for (let k = 0; k < 6; k++) {
+    g.fillStyle = colour(frame[r][k]);
+    g.fillRect(k * w + 0.5, r * h + 0.5, w - 1, h - 1);
+  }
+}
+
+// ---- polling
+let lastState = null;
+async function tick() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    lastState = s;
+    const ok = s.link_age !== null && s.link_age < 1.0;
+    $("dot").classList.toggle("ok", ok);
+    $("conn").textContent = ok ? `connected · ${s.info.side} hand · ${s.info.can}` : `no reply from the hand (${s.info.can})`;
+    $("ident").textContent = s.info.firmware ? `firmware ${s.info.firmware} · ${s.info.serial || ""}` : "";
+    if (target === null && s.target) sendTarget(s.target);   // start from the current pose
+    (s.position || []).forEach((v, i) => { $("jm" + i).style.width = (v / 2.55) + "%"; $("jmv" + i).textContent = v; });
+    const r = s.rates, polled = s.config.fingers;
+    $("r-cmd").textContent = r.command_hz.toFixed(1);
+    $("r-pos").textContent = r.position_hz.toFixed(1);
+    const tac = polled.map((f) => r.tactile_hz[f]);
+    $("r-tac").textContent = tac.length ? (tac.reduce((a, b) => a + b, 0) / tac.length).toFixed(1) : "–";
+    $("r-lost").textContent = s.stats.tactile_lost;
+    s.tactile.forEach((frame, i) => {
+      drawFinger(i, frame);
+      let peak = 0; frame.forEach((row) => row.forEach((v) => peak = Math.max(peak, v)));
+      const on = polled.includes(i);
+      $("ts" + i).textContent = on ? `peak ${peak} · ${r.tactile_hz[i].toFixed(0)} Hz` : "not read";
+      $("tf" + i).checked = on;
+    });
+    $("status").innerHTML = NAMES.map((n, i) => {
+      const t = s.temperature ? s.temperature[i] : "–";
+      const f = s.fault_text ? (s.fault_text[i].length ? `<span class="fault">${s.fault_text[i].join(", ")}</span>` : "none") : "–";
+      return `<tr><td>${n}</td><td class="num">${t}</td><td>${f}</td></tr>`;
+    }).join("");
+    const st = s.stats;
+    $("counters").textContent = `frames sent ${st.tx} · received ${st.rx} · malformed ${st.malformed}`;
+  } catch (e) {
+    $("dot").classList.remove("ok");
+    $("conn").textContent = "panel server not reachable";
+  }
+  setTimeout(tick, 100);
+}
+tick();
+</script>
+</body>
+</html>

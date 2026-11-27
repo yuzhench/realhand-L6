@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "realhand-l6"
+version = "0.1.0"
+description = "CAN driver, read/command loop, web panel and MANO mapping for the Realhand L6 dexterous hand"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["numpy", "python-can>=4.0"]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+
+[tool.setuptools]
+packages = ["l6hand"]
